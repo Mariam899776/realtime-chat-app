@@ -87,6 +87,10 @@ Node.js, Express 5, `ws`, `better-sqlite3`, plain HTML, CSS and JavaScript (no b
 
 MIT
 
+## Architecture
+
+![Architecture](docs/architecture.png)
+
 ## How this was built
 
 I chose the idea, wrote the requirements and decided what shipped.

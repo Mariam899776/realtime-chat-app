@@ -7,12 +7,19 @@ const crypto = require('crypto');
 const { createAuth, hashPassword, verifyPassword } = require('./auth');
 const { createLimiter } = require('./ratelimit');
 
+// The longest message the server will accept. Anything longer is refused instead of
+// being stored and rendered.
 const MAX_TEXT = 1000;
 
+// Everything is built here and handed back, so the tests can start a whole app against
+// an in-memory database without touching a port or a file.
 function createApp({ dbFile = ':memory:' } = {}) {
   const db = openDb(dbFile);
   const auth = createAuth(db);
+  // Twenty sign in or sign up attempts per address every five minutes.
   const authLimit = createLimiter(20, 5 * 60 * 1000);
+  // Every SQL statement is prepared once at startup. Nothing is built from user text,
+  // so a message cannot turn into SQL.
   const q = {
     rooms: db.prepare(`SELECT r.id, r.name, r.topic FROM rooms r ORDER BY r.name`),
     roomByName: db.prepare('SELECT id FROM rooms WHERE name = ?'),

@@ -71,7 +71,7 @@ Environment: `PORT` (default 3000), `DATA_DIR` (where `chat.db` lives, default `
 
 `node scripts/loadtest.js http://localhost:3000 200 12` opens 200 WebSocket clients in one room, each sending a message about every 2 seconds, and measures how long a message takes to come back to its sender after being saved and broadcast.
 
-Measured on a laptop-class sandbox (single Node process): 200 connected clients, 969 messages sent, about 194,000 deliveries, 0 errors. Round trip median 1 ms, 95th percentile 6 ms, max 22 ms.
+Measured on one laptop, single Node process: 200 connected clients, 969 messages sent, about 194,000 deliveries, 0 errors. Round trip median 1 ms, 95th percentile 6 ms, max 22 ms.
 
 ## Limits and what I would do next
 

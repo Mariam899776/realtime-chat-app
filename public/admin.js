@@ -42,14 +42,15 @@
     token = null; sessionStorage.removeItem('pulse_admin');
     $('panel').classList.add('hidden'); $('login').classList.remove('hidden');
     const { configured } = await api('/api/admin/status');
-    $('login-sub').textContent = configured ? 'Enter the admin password.' : 'First run: the password you choose now becomes the admin password.';
+    $('login-sub').textContent = configured ? 'Enter the admin password.' : 'First run: this deployment needs its ADMIN_SETUP_TOKEN, and the password you choose becomes the admin password.';
+    if (!configured) $('setup-row').classList.remove('hidden');
     $('login-btn').textContent = configured ? 'Log in' : 'Set password and continue';
     $('pw').autocomplete = configured ? 'current-password' : 'new-password';
   }
   $('login-form').onsubmit = async (e) => {
     e.preventDefault(); $('login-err').textContent = '';
     try {
-      const r = await api('/api/admin/login', 'POST', { password: $('pw').value });
+      const r = await api('/api/admin/login', 'POST', { password: $('pw').value, setup_token: $('setup-token').value });
       token = r.token; sessionStorage.setItem('pulse_admin', token); $('pw').value = ''; load();
     } catch (err) { $('login-err').textContent = err.message; }
   };

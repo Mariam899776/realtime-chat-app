@@ -95,7 +95,8 @@ function createApp({ dbFile = ':memory:' } = {}) {
   });
 
   // ---------- admin ----------
-  // First-run password: whoever sets it first owns the admin page, so the owner does it right after deploying.
+  // First-run password: the owner sets it right after deploying, and only with the
+  // deployment's ADMIN_SETUP_TOKEN, so nobody else can take the page first.
   const adminLimit = createLimiter(10, 5 * 60 * 1000);
   const adminTokens = new Map(); // token -> expiry (in memory: admin logs in again after a restart)
   const getHash = db.prepare("SELECT value FROM settings WHERE key = 'admin_hash'");
@@ -119,6 +120,14 @@ function createApp({ dbFile = ':memory:' } = {}) {
     const row = getHash.get();
     if (!row) {
       if (pw.length < 10) return res.status(400).json({ error: 'Choose an admin password of at least 10 characters.' });
+      // The first password may only be created with the deployment's ADMIN_SETUP_TOKEN, so
+      // the first visitor of a fresh deployment cannot make themselves the admin. A stored
+      // password never asks for it again.
+      const expected = String(process.env.ADMIN_SETUP_TOKEN || '');
+      const given = String(req.body?.setup_token ?? '');
+      const ok = expected.length > 0 && expected.length === given.length &&
+        crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(given));
+      if (!ok) return res.status(403).json({ error: 'This deployment has no admin yet. Set ADMIN_SETUP_TOKEN and enter it to create one.' });
       setHash.run(hashPassword(pw));
       return res.status(201).json({ token: issueAdmin(), firstRun: true });
     }

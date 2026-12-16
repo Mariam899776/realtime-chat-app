@@ -19,11 +19,11 @@ A real-time chat app. Create an account, join rooms, and talk with other people 
 - Persistent history with pagination (`?before=<id>`)
 - Automatic reconnect with exponential backoff and jitter, and a catch-up fetch after reconnecting
 - Responsive layout (phone drawer for rooms)
-- Admin page at `/admin`: first-run password, stats, delete messages, rooms and users (changes show up live in open chats)
+- Admin page at `/admin`: first-run password (needs `ADMIN_SETUP_TOKEN`), stats, delete messages, rooms and users (changes show up live in open chats)
 
 ## Admin page
 
-Open `/admin`. The first time, whatever password you type (10+ characters) becomes the admin password, so set it right after deploying. It is stored hashed with scrypt, admin sessions last 8 hours and login attempts are rate limited. The page shows users, rooms, messages and 24-hour activity, and lets you delete a message, a room or a user. Deleted messages and rooms disappear from open chats immediately.
+Open `/admin`. The first time, the password you type (10+ characters) becomes the admin password, and on a fresh deployment it is only accepted together with the `ADMIN_SETUP_TOKEN` environment variable, so nobody can claim the page before you do. After that, logins only ask for the password. It is stored hashed with scrypt, admin sessions last 8 hours and login attempts are rate limited. The page shows users, rooms, messages and 24-hour activity, and lets you delete a message, a room or a user. Deleted messages and rooms disappear from open chats immediately.
 
 ![Admin page](docs/admin.png)
 

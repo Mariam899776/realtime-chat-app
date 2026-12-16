@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const WebSocket = require('ws');
 const { createApp } = require('../server/app');
 
+process.env.ADMIN_SETUP_TOKEN = 'test-setup-token';
+
 let srv, base, wsUrl;
 before(async () => {
   srv = createApp();
@@ -128,8 +130,11 @@ test('history pagination returns older messages', async () => {
 test('admin: first-run password, login, moderation', async () => {
   assert.equal((await api('/api/admin/overview')).status, 401);
   assert.equal((await api('/api/admin/status')).body.configured, false);
-  assert.equal((await api('/api/admin/login', { password: 'short' })).status, 400);
-  const first = await api('/api/admin/login', { password: 'first-run-password' });
+  assert.equal((await api('/api/admin/login', { password: 'short', setup_token: 'test-setup-token' })).status, 400);
+  // Without the deployment's setup token, the first visitor cannot create the admin.
+  assert.equal((await api('/api/admin/login', { password: 'first-run-password' })).status, 403);
+  assert.equal((await api('/api/admin/login', { password: 'first-run-password', setup_token: 'wrong' })).status, 403);
+  const first = await api('/api/admin/login', { password: 'first-run-password', setup_token: 'test-setup-token' });
   assert.equal(first.status, 201);
   assert.equal((await api('/api/admin/status')).body.configured, true);
   assert.equal((await api('/api/admin/login', { password: 'wrong-password-1' })).status, 401);

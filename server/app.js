@@ -4,6 +4,7 @@ const express = require('express');
 const { WebSocketServer } = require('ws');
 const { openDb } = require('./db');
 const crypto = require('crypto');
+const { firstAdminAllowed } = require('./net');
 const { createAuth, hashPassword, verifyPassword } = require('./auth');
 const { createLimiter } = require('./ratelimit');
 
@@ -123,11 +124,11 @@ function createApp({ dbFile = ':memory:' } = {}) {
       // The first password may only be created with the deployment's ADMIN_SETUP_TOKEN, so
       // the first visitor of a fresh deployment cannot make themselves the admin. A stored
       // password never asks for it again.
-      const expected = String(process.env.ADMIN_SETUP_TOKEN || '');
-      const given = String(req.body?.setup_token ?? '');
-      const ok = expected.length > 0 && expected.length === given.length &&
-        crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(given));
-      if (!ok) return res.status(403).json({ error: 'This deployment has no admin yet. Set ADMIN_SETUP_TOKEN and enter it to create one.' });
+      // A clone run on the machine itself may create the first password with no setup.
+      const ip = req.ip || (req.socket && req.socket.remoteAddress);
+      if (!firstAdminAllowed(ip, process.env.ADMIN_SETUP_TOKEN, req.body?.setup_token)) {
+        return res.status(403).json({ error: 'This deployment has no admin yet. Set ADMIN_SETUP_TOKEN and enter it to create one.' });
+      }
       setHash.run(hashPassword(pw));
       return res.status(201).json({ token: issueAdmin(), firstRun: true });
     }

@@ -130,11 +130,10 @@ test('history pagination returns older messages', async () => {
 test('admin: first-run password, login, moderation', async () => {
   assert.equal((await api('/api/admin/overview')).status, 401);
   assert.equal((await api('/api/admin/status')).body.configured, false);
-  assert.equal((await api('/api/admin/login', { password: 'short', setup_token: 'test-setup-token' })).status, 400);
-  // Without the deployment's setup token, the first visitor cannot create the admin.
-  assert.equal((await api('/api/admin/login', { password: 'first-run-password' })).status, 403);
-  assert.equal((await api('/api/admin/login', { password: 'first-run-password', setup_token: 'wrong' })).status, 403);
-  const first = await api('/api/admin/login', { password: 'first-run-password', setup_token: 'test-setup-token' });
+  assert.equal((await api('/api/admin/login', { password: 'short' })).status, 400);
+  // This test talks to the server from the machine itself, so the first password needs no
+  // token. A caller from anywhere else does; that rule is tested on its own below.
+  const first = await api('/api/admin/login', { password: 'first-run-password' });
   assert.equal(first.status, 201);
   assert.equal((await api('/api/admin/status')).body.configured, true);
   assert.equal((await api('/api/admin/login', { password: 'wrong-password-1' })).status, 401);
@@ -156,4 +155,15 @@ test('admin: first-run password, login, moderation', async () => {
   const bob = ov.users.find((u) => u.username === 'bob_1');
   assert.equal((await api(`/api/admin/users/${bob.id}`, null, t, 'DELETE')).status, 200);
   assert.equal((await api('/api/me', null, (await api('/api/login', { username: 'alice', password: 'longenough' })).body.token)).status, 200);
+});
+
+test('only this machine may create the first admin without the token', () => {
+  const { firstAdminAllowed, isLoopback } = require('../server/net');
+  assert.equal(isLoopback('127.0.0.1'), true);
+  assert.equal(isLoopback('::ffff:127.0.0.1'), true);
+  assert.equal(isLoopback('203.0.113.9'), false);
+  assert.equal(firstAdminAllowed('127.0.0.1', '', ''), true);
+  assert.equal(firstAdminAllowed('203.0.113.9', '', ''), false);
+  assert.equal(firstAdminAllowed('203.0.113.9', 'deploy-token', 'wrong'), false);
+  assert.equal(firstAdminAllowed('203.0.113.9', 'deploy-token', 'deploy-token'), true);
 });

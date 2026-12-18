@@ -98,3 +98,17 @@ An AI assistant wrote a large part of the code with me, including most of the fi
 I reviewed every file, ran the app and the tests, and fixed what broke.
 When something did not match what I wanted, I changed it or had it redone.
 The limits above are things I ran into while testing, not guesses.
+
+## Running in a container
+
+`Dockerfile` builds the app for any container host: it installs the dependencies, keeps the
+database in `DATA_DIR` (default `/data`), seeds a small demo conversation when that database
+is empty, and listens on `PORT` (7860, the port container hosts expect).
+
+```bash
+docker build -t pulse .
+docker run -p 7860:7860 pulse
+```
+
+The seed is in `scripts/seed-demo.js` and only runs on an empty database, so a restart with
+a fresh disk still opens on a chat with rooms and messages in it rather than an empty page.
